@@ -1,5 +1,5 @@
 {
   "name": "football-live",
-  "main": "worker.js",
+  "main": "index.js",
   "compatibility_date": "2025-06-01"
 }
