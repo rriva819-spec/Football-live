@@ -1,32 +1,5 @@
 
-  export default {
-  async fetch(req, env) {
-    const url = new URL(req.url);
-
-    if (url.pathname === "/api/upcoming") {
-      if (!env.API_KEY) {
-        return new Response(JSON.stringify({ matches: [], err: "No API_KEY" }), {
-          headers: { "Content-Type": "application/json" }
-        });
-      }
-
-      try {
-        // Dhaka (+06:00) date for today's fixtures
-        const now = new Date();
-        const dhakaNow = new Date(now.getTime() + 6 * 60 * 60 * 1000);
-        const dateStr = dhakaNow.toISOString().slice(0, 10);
-
-        const r = await fetch(`https://v3.football.api-sports.io/fixtures?date=${dateStr}&timezone=Asia/Dhaka`, {
-          headers: { "x-apisports-key": env.API_KEY },
-          cf: { cacheTtl: 120, cacheEverything: true }
-        });
-        const d = await r.json();
-        const currentEpoch = Math.floor(Date.now() / 1000);
-
-        const allToday = (d.response || [])
-          .filter(f => {
-            const ts = Number(f.fixture?.timestamp || 0);
-            const shortSt = f.fixture?.status?.short || "";
+    0?.status?.short || "";
             return ts > currentEpoch && ["NS", "TBD"].includes(shortSt);
           })
           .map(f => {
@@ -104,14 +77,3 @@ let exactCount = 0;
 function analyzeMatch(m) {
   let score = 55;
   let pred = "Home / Draw Double Chance";
-  let reason = "Balanced pre-match setup; monitor starting XI 60 mins before kickoff.";
-
-  const l = (m.league || "").toLowerCase();
-  if (l.includes("cup") || l.includes("u17") || l.includes("u19") || l.includes("u21") || l.includes("friendly")) {
-    score -= 8;
-    pred = "Over 1.5 Goals / Open Trend";
-    reason = "Youth, cup, or friendly fixtures often see rotation and open spaces.";
-  } else if (l.includes("premier") || l.includes("bundesliga") || l.includes("serie a") || l.includes("la liga") || l.includes("ligue 1") || l.includes("pro league")) {
-    score += 7;
-    pred = "Home Edge / Goal Trend";
-    reason = "Established league structure; home side advantage and tempo are key factors.";
