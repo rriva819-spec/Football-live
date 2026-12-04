@@ -1,5 +1,5 @@
 
-export default {
+  export default {
   async fetch(req, env) {
     const url = new URL(req.url);
 
@@ -115,84 +115,3 @@ function analyzeMatch(m) {
     score += 7;
     pred = "Home Edge / Goal Trend";
     reason = "Established league structure; home side advantage and tempo are key factors.";
-  }
-
-  if (m.minsAway <= 65) {
-    score += 5;
-    reason += " Within ~1 hour of kickoff—check final lineups and team news.";
-  }
-
-  score = Math.max(35, Math.min(82, score));
-  return { pred, reason, score };
-}
-
-function formatTime(minsAway) {
-  if (minsAway < 60) return "In " + minsAway + "m";
-  const h = Math.floor(minsAway / 60);
-  const rem = minsAway % 60;
-  return "In " + h + "h " + rem + "m";
-}
-
-function render() {
-  const k = document.getElementById("q").value.toLowerCase().trim();
-  const filtered = all.filter(m =>
-    (m.home + " " + m.away + " " + m.league + " " + m.country).toLowerCase().includes(k)
-  );
-
-  const listEl = document.getElementById("list");
-  const multiEl = document.getElementById("multi");
-  const noteEl = document.getElementById("statusNote");
-
-  noteEl.textContent = exactCount > 0
-    ? "Showing " + exactCount + " match(es) starting within ~1 hour."
-    : "No matches within 1 hour right now; showing next scheduled matches today.";
-
-  if (!filtered.length) {
-    listEl.className = "empty";
-    listEl.textContent = "No matching upcoming matches found.";
-    multiEl.className = "empty";
-    multiEl.textContent = "No picks available.";
-    return;
-  }
-
-  const ranked = filtered
-    .map(m => ({ ...m, a: analyzeMatch(m) }))
-    .sort((x, y) => y.a.score - x.a.score);
-
-  const top3 = ranked.slice(0, 3);
-  multiEl.className = "";
-  multiEl.innerHTML = top3.map((m, idx) =>
-    '<div class="multi-item"><b>#' + (idx + 1) + ' ' + m.home + ' vs ' + m.away + '</b> <span class="badge">' + formatTime(m.minsAway) + '</span><br>' +
-    '<span class="pred">Pick: ' + m.a.pred + '</span> <span style="color:#8b949e">(Fit Score: ' + m.a.score + '/100)</span></div>'
-  ).join("");
-
-  listEl.className = "";
-  listEl.innerHTML = ranked.map(m =>
-    '<div class="card">' +
-      '<div class="meta"><span>' + m.league + '</span><span class="badge">' + formatTime(m.minsAway) + '</span></div>' +
-      '<div class="teams"><span>' + m.home + '</span><span class="vs">vs</span><span>' + m.away + '</span></div>' +
-      '<div class="analysis">' +
-        '<div class="pred">Prediction: ' + m.a.pred + ' (Fit: ' + m.a.score + '/100)</div>' +
-        '<div class="reason">' + m.a.reason + '</div>' +
-      '</div>' +
-    '</div>'
-  ).join("");
-}
-
-async function load() {
-  document.getElementById("list").textContent = "Loading upcoming matches...";
-  document.getElementById("multi").textContent = "Building multi...";
-  const r = await fetch("/api/upcoming");
-  const d = await r.json();
-  all = d.matches || [];
-  exactCount = d.exactOneHourCount || 0;
-  render();
-}
-
-document.getElementById("q").addEventListener("input", render);
-load();
-</script></body></html>`;
-
-    return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-  }
-};
